@@ -231,8 +231,8 @@ public class ScramParser {
                 ", configuredName=" + configuredName +
                 ", configuredSalt=" + configuredSalt.map(Arrays::toString) +
                 ", configuredIterations=" + configuredIterations +
-                ", configuredPasswordString=" + configuredPasswordString +
-                ", configuredSaltedPassword=" + configuredSaltedPassword.map(Arrays::toString) +
+                ", configuredPasswordString=" + configuredPasswordString.map(__ -> "[hidden]") +
+                ", configuredSaltedPassword=" + configuredSaltedPassword.map(__ -> "[hidden]") +
                 ")";
         }
     }
