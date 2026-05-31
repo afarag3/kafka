@@ -173,6 +173,63 @@ public class FormatterTest {
         }
     }
 
+    /**
+     * Regression test for KAFKA-19036 (commit d9525e25).
+     *
+     * Before the fix the formatter wrote the bootstrap checkpoint to every
+     * configured directory, including pure data log directories, which caused
+     * unexpected {@code __cluster_metadata-0} sub-directories to appear in
+     * data-only log dirs. This test verifies the fix: the bootstrap snapshot
+     * must only be written to metadata directories (static, dynamic-voter,
+     * and dynamic-non-voter), never to plain data directories.
+     */
+    @Test
+    public void testBootstrapCheckpointNotWrittenToDataLogDirectories() throws Exception {
+        // Scenario 1: static metadata directory (directory 0) + 4 data directories
+        try (TestEnv testEnv = new TestEnv(5)) {
+            testEnv.newFormatter().formatter.run();
+
+            // The metadata directory must contain the bootstrap checkpoint
+            assertTrue(clusterMetadataDir(testEnv.directory(0)).exists(),
+                "Bootstrap checkpoint must be present in the metadata directory");
+
+            // None of the pure data directories should contain the checkpoint
+            for (int i = 1; i < 5; i++) {
+                assertFalse(clusterMetadataDir(testEnv.directory(i)).exists(),
+                    "Bootstrap checkpoint must NOT be present in data directory " + testEnv.directory(i));
+            }
+
+            // The bootstrap metadata in the metadata directory must be valid
+            BootstrapMetadata bootstrapMetadata = BootstrapTestUtils.readBootstrapMetadata(testEnv.directory(0));
+            assertEquals(MetadataVersion.latestProduction(), bootstrapMetadata.metadataVersion());
+        }
+
+        // Scenario 2: dynamic-voter metadata directory + data directories
+        try (TestEnv testEnv = new TestEnv(3)) {
+            FormatterContext context = testEnv.newFormatter();
+            String directoryId = Uuid.randomUuid().toString();
+            context.formatter
+                .setInitialControllers(DynamicVoters.parse(DEFAULT_NODE_ID + "@localhost:8020:" + directoryId))
+                .setHasDynamicQuorum(true)
+                .run();
+
+            assertTrue(clusterMetadataDir(testEnv.directory(0)).exists(),
+                "Bootstrap checkpoint must be present in the dynamic-voter metadata directory");
+            assertFalse(clusterMetadataDir(testEnv.directory(1)).exists(),
+                "Bootstrap checkpoint must NOT be present in data directory 1");
+            assertFalse(clusterMetadataDir(testEnv.directory(2)).exists(),
+                "Bootstrap checkpoint must NOT be present in data directory 2");
+
+            // Verify output labels the metadata dir correctly
+            assertTrue(context.output().contains("dynamic metadata voter directory"),
+                "Output should label the metadata directory as 'dynamic metadata voter directory'");
+
+            // Verify output labels data dirs correctly
+            assertTrue(context.output().contains("data directory"),
+                "Output should label data directories as 'data directory'");
+        }
+    }
+
     @Test
     public void testSkipsBootstrapSnapshotWhenDisabled() throws Exception {
         try (TestEnv testEnv = new TestEnv(1)) {
