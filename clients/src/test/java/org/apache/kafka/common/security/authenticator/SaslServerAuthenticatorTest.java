@@ -62,7 +62,6 @@ import org.mockito.stubbing.Answer;
 
 import java.io.IOException;
 import java.net.InetAddress;
-import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.time.Duration;
 import java.util.Arrays;
@@ -349,14 +348,11 @@ public class SaslServerAuthenticatorTest {
             for (ByteBuffer buffer : buffers) {
                 concat.put(buffer);
             }
-            return safeFlip(concat);
+            concat.flip();
+            return concat;
         } else {
             return ByteBuffer.allocate(0);
         }
-    }
-
-    private ByteBuffer safeFlip(ByteBuffer buffer) {
-        return (ByteBuffer) ((Buffer) buffer).flip();
     }
 
     private SaslAuthenticateRequest saslAuthenticateRequest() {
