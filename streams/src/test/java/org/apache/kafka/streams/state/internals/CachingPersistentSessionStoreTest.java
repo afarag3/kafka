@@ -1029,6 +1029,295 @@ public class CachingPersistentSessionStoreTest {
         assertEquals(2, results.size());
     }
 
+    @Test
+    public void shouldThrowNPEWhenReadOnlyCalledWithNullIsolationLevel() {
+        assertThrows(NullPointerException.class, () -> cachingStore.readOnly(null));
+    }
+
+    @Test
+    public void shouldReadCommittedBypassesCacheForBackwardFindSessions() {
+        cachingStore.put(new Windowed<>(keyA, new SessionWindow(0, 0)), "1".getBytes());
+
+        try (final KeyValueIterator<Windowed<Bytes>, byte[]> it =
+                 cachingStore.readOnly(IsolationLevel.READ_COMMITTED).backwardFindSessions(keyA, 0, 0)) {
+            assertFalse(it.hasNext());
+        }
+
+        cachingStore.commit(Map.of());
+
+        try (final KeyValueIterator<Windowed<Bytes>, byte[]> it =
+                 cachingStore.readOnly(IsolationLevel.READ_COMMITTED).backwardFindSessions(keyA, 0, 0)) {
+            assertTrue(it.hasNext());
+            verifyWindowedKeyValue(it.next(), new Windowed<>(keyA, new SessionWindow(0, 0)), "1");
+            assertFalse(it.hasNext());
+        }
+    }
+
+    @Test
+    public void shouldReadCommittedBypassesCacheForFindSessionsRange() {
+        cachingStore.put(new Windowed<>(keyA, new SessionWindow(0, 0)), "1".getBytes());
+        cachingStore.put(new Windowed<>(keyB, new SessionWindow(0, 0)), "2".getBytes());
+
+        try (final KeyValueIterator<Windowed<Bytes>, byte[]> it =
+                 cachingStore.readOnly(IsolationLevel.READ_COMMITTED).findSessions(keyA, keyB, 0, 0)) {
+            assertFalse(it.hasNext());
+        }
+
+        cachingStore.commit(Map.of());
+
+        try (final KeyValueIterator<Windowed<Bytes>, byte[]> it =
+                 cachingStore.readOnly(IsolationLevel.READ_COMMITTED).findSessions(keyA, keyB, 0, 0)) {
+            assertTrue(it.hasNext());
+            verifyWindowedKeyValue(it.next(), new Windowed<>(keyA, new SessionWindow(0, 0)), "1");
+            verifyWindowedKeyValue(it.next(), new Windowed<>(keyB, new SessionWindow(0, 0)), "2");
+            assertFalse(it.hasNext());
+        }
+    }
+
+    @Test
+    public void shouldReadCommittedBypassesCacheForBackwardFindSessionsRange() {
+        cachingStore.put(new Windowed<>(keyA, new SessionWindow(0, 0)), "1".getBytes());
+        cachingStore.put(new Windowed<>(keyB, new SessionWindow(0, 0)), "2".getBytes());
+
+        try (final KeyValueIterator<Windowed<Bytes>, byte[]> it =
+                 cachingStore.readOnly(IsolationLevel.READ_COMMITTED).backwardFindSessions(keyA, keyB, 0, 0)) {
+            assertFalse(it.hasNext());
+        }
+
+        cachingStore.commit(Map.of());
+
+        try (final KeyValueIterator<Windowed<Bytes>, byte[]> it =
+                 cachingStore.readOnly(IsolationLevel.READ_COMMITTED).backwardFindSessions(keyA, keyB, 0, 0)) {
+            assertTrue(it.hasNext());
+            verifyWindowedKeyValue(it.next(), new Windowed<>(keyB, new SessionWindow(0, 0)), "2");
+            verifyWindowedKeyValue(it.next(), new Windowed<>(keyA, new SessionWindow(0, 0)), "1");
+            assertFalse(it.hasNext());
+        }
+    }
+
+    @Test
+    public void shouldReadCommittedBypassesCacheForFetchSession() {
+        cachingStore.put(new Windowed<>(keyA, new SessionWindow(0, 0)), "1".getBytes());
+
+        assertNull(cachingStore.readOnly(IsolationLevel.READ_COMMITTED).fetchSession(keyA, 0, 0));
+
+        cachingStore.commit(Map.of());
+
+        assertArrayEquals("1".getBytes(),
+            cachingStore.readOnly(IsolationLevel.READ_COMMITTED).fetchSession(keyA, 0, 0));
+    }
+
+    @Test
+    public void shouldReadCommittedBypassesCacheForFetch() {
+        cachingStore.put(new Windowed<>(keyA, new SessionWindow(0, 0)), "1".getBytes());
+
+        try (final KeyValueIterator<Windowed<Bytes>, byte[]> it =
+                 cachingStore.readOnly(IsolationLevel.READ_COMMITTED).fetch(keyA)) {
+            assertFalse(it.hasNext());
+        }
+
+        cachingStore.commit(Map.of());
+
+        try (final KeyValueIterator<Windowed<Bytes>, byte[]> it =
+                 cachingStore.readOnly(IsolationLevel.READ_COMMITTED).fetch(keyA)) {
+            assertTrue(it.hasNext());
+            verifyWindowedKeyValue(it.next(), new Windowed<>(keyA, new SessionWindow(0, 0)), "1");
+            assertFalse(it.hasNext());
+        }
+    }
+
+    @Test
+    public void shouldReadCommittedBypassesCacheForBackwardFetch() {
+        cachingStore.put(new Windowed<>(keyA, new SessionWindow(0, 0)), "1".getBytes());
+
+        try (final KeyValueIterator<Windowed<Bytes>, byte[]> it =
+                 cachingStore.readOnly(IsolationLevel.READ_COMMITTED).backwardFetch(keyA)) {
+            assertFalse(it.hasNext());
+        }
+
+        cachingStore.commit(Map.of());
+
+        try (final KeyValueIterator<Windowed<Bytes>, byte[]> it =
+                 cachingStore.readOnly(IsolationLevel.READ_COMMITTED).backwardFetch(keyA)) {
+            assertTrue(it.hasNext());
+            verifyWindowedKeyValue(it.next(), new Windowed<>(keyA, new SessionWindow(0, 0)), "1");
+            assertFalse(it.hasNext());
+        }
+    }
+
+    @Test
+    public void shouldReadCommittedBypassesCacheForFetchRange() {
+        cachingStore.put(new Windowed<>(keyA, new SessionWindow(0, 0)), "1".getBytes());
+        cachingStore.put(new Windowed<>(keyB, new SessionWindow(0, 0)), "2".getBytes());
+
+        try (final KeyValueIterator<Windowed<Bytes>, byte[]> it =
+                 cachingStore.readOnly(IsolationLevel.READ_COMMITTED).fetch(keyA, keyB)) {
+            assertFalse(it.hasNext());
+        }
+
+        cachingStore.commit(Map.of());
+
+        try (final KeyValueIterator<Windowed<Bytes>, byte[]> it =
+                 cachingStore.readOnly(IsolationLevel.READ_COMMITTED).fetch(keyA, keyB)) {
+            assertTrue(it.hasNext());
+            verifyWindowedKeyValue(it.next(), new Windowed<>(keyA, new SessionWindow(0, 0)), "1");
+            verifyWindowedKeyValue(it.next(), new Windowed<>(keyB, new SessionWindow(0, 0)), "2");
+            assertFalse(it.hasNext());
+        }
+    }
+
+    @Test
+    public void shouldReadCommittedBypassesCacheForBackwardFetchRange() {
+        cachingStore.put(new Windowed<>(keyA, new SessionWindow(0, 0)), "1".getBytes());
+        cachingStore.put(new Windowed<>(keyB, new SessionWindow(0, 0)), "2".getBytes());
+
+        try (final KeyValueIterator<Windowed<Bytes>, byte[]> it =
+                 cachingStore.readOnly(IsolationLevel.READ_COMMITTED).backwardFetch(keyA, keyB)) {
+            assertFalse(it.hasNext());
+        }
+
+        cachingStore.commit(Map.of());
+
+        try (final KeyValueIterator<Windowed<Bytes>, byte[]> it =
+                 cachingStore.readOnly(IsolationLevel.READ_COMMITTED).backwardFetch(keyA, keyB)) {
+            assertTrue(it.hasNext());
+            verifyWindowedKeyValue(it.next(), new Windowed<>(keyB, new SessionWindow(0, 0)), "2");
+            verifyWindowedKeyValue(it.next(), new Windowed<>(keyA, new SessionWindow(0, 0)), "1");
+            assertFalse(it.hasNext());
+        }
+    }
+
+    @Test
+    public void shouldReadUncommittedViewCacheOverridesStoreForSameSession() {
+        cachingStore.put(new Windowed<>(keyA, new SessionWindow(0, 0)), "old".getBytes());
+        cachingStore.commit(Map.of());
+        cachingStore.put(new Windowed<>(keyA, new SessionWindow(0, 0)), "new".getBytes());
+
+        final ReadOnlySessionStore<Bytes, byte[]> view = cachingStore.readOnly(IsolationLevel.READ_UNCOMMITTED);
+        assertArrayEquals("new".getBytes(), view.fetchSession(keyA, 0, 0));
+
+        final List<KeyValue<Windowed<Bytes>, byte[]>> results =
+            toListAndCloseIterator(view.findSessions(keyA, 0, 0));
+        assertEquals(1, results.size());
+        verifyWindowedKeyValue(results.get(0), new Windowed<>(keyA, new SessionWindow(0, 0)), "new");
+    }
+
+    @Test
+    public void shouldReadUncommittedViewSeeCacheOnlyEntries() {
+        cachingStore.put(new Windowed<>(keyA, new SessionWindow(0, 0)), "cached".getBytes());
+
+        final ReadOnlySessionStore<Bytes, byte[]> view = cachingStore.readOnly(IsolationLevel.READ_UNCOMMITTED);
+        assertArrayEquals("cached".getBytes(), view.fetchSession(keyA, 0, 0));
+
+        final List<KeyValue<Windowed<Bytes>, byte[]>> results =
+            toListAndCloseIterator(view.findSessions(keyA, 0, 0));
+        assertEquals(1, results.size());
+        verifyWindowedKeyValue(results.get(0), new Windowed<>(keyA, new SessionWindow(0, 0)), "cached");
+    }
+
+    @Test
+    public void shouldReadUncommittedViewFindSessionsRangeWithNullBounds() {
+        cachingStore.put(new Windowed<>(keyA, new SessionWindow(0, 0)), "1".getBytes());
+        cachingStore.put(new Windowed<>(keyB, new SessionWindow(0, 0)), "2".getBytes());
+
+        final ReadOnlySessionStore<Bytes, byte[]> view = cachingStore.readOnly(IsolationLevel.READ_UNCOMMITTED);
+
+        final List<KeyValue<Windowed<Bytes>, byte[]>> resultsNullFrom =
+            toListAndCloseIterator(view.findSessions(null, keyB, 0, 0));
+        assertEquals(2, resultsNullFrom.size());
+
+        final List<KeyValue<Windowed<Bytes>, byte[]>> resultsNullTo =
+            toListAndCloseIterator(view.findSessions(keyA, null, 0, 0));
+        assertEquals(2, resultsNullTo.size());
+
+        final List<KeyValue<Windowed<Bytes>, byte[]>> resultsNullBoth =
+            toListAndCloseIterator(view.findSessions(null, null, 0, 0));
+        assertEquals(2, resultsNullBoth.size());
+    }
+
+    @Test
+    public void shouldReadUncommittedViewBackwardFindSessionsRangeWithNullBounds() {
+        cachingStore.put(new Windowed<>(keyA, new SessionWindow(0, 0)), "1".getBytes());
+        cachingStore.put(new Windowed<>(keyB, new SessionWindow(0, 0)), "2".getBytes());
+
+        final ReadOnlySessionStore<Bytes, byte[]> view = cachingStore.readOnly(IsolationLevel.READ_UNCOMMITTED);
+
+        final List<KeyValue<Windowed<Bytes>, byte[]>> resultsNullFrom =
+            toListAndCloseIterator(view.backwardFindSessions(null, keyB, 0, 0));
+        assertEquals(2, resultsNullFrom.size());
+
+        final List<KeyValue<Windowed<Bytes>, byte[]>> resultsNullTo =
+            toListAndCloseIterator(view.backwardFindSessions(keyA, null, 0, 0));
+        assertEquals(2, resultsNullTo.size());
+
+        final List<KeyValue<Windowed<Bytes>, byte[]>> resultsNullBoth =
+            toListAndCloseIterator(view.backwardFindSessions(null, null, 0, 0));
+        assertEquals(2, resultsNullBoth.size());
+    }
+
+    @Test
+    public void shouldReadUncommittedViewBackwardFetchRangeWithNullBounds() {
+        cachingStore.put(new Windowed<>(keyA, new SessionWindow(0, 0)), "1".getBytes());
+        cachingStore.put(new Windowed<>(keyB, new SessionWindow(0, 0)), "2".getBytes());
+
+        final ReadOnlySessionStore<Bytes, byte[]> view = cachingStore.readOnly(IsolationLevel.READ_UNCOMMITTED);
+        final List<KeyValue<Windowed<Bytes>, byte[]>> results =
+            toListAndCloseIterator(view.backwardFetch(null, null));
+        assertEquals(2, results.size());
+    }
+
+    @Test
+    public void shouldReadUncommittedViewFetchSessionReturnsNullForMissingKey() {
+        final ReadOnlySessionStore<Bytes, byte[]> view = cachingStore.readOnly(IsolationLevel.READ_UNCOMMITTED);
+        assertNull(view.fetchSession(keyA, 0, 0));
+    }
+
+    @Test
+    public void shouldReadCommittedNotSeeUncommittedRemoval() {
+        cachingStore.put(new Windowed<>(keyA, new SessionWindow(0, 0)), "1".getBytes());
+        cachingStore.commit(Map.of());
+        cachingStore.remove(new Windowed<>(keyA, new SessionWindow(0, 0)));
+
+        // READ_COMMITTED bypasses cache, so the store still has the old value.
+        assertArrayEquals("1".getBytes(),
+            cachingStore.readOnly(IsolationLevel.READ_COMMITTED).fetchSession(keyA, 0, 0));
+
+        // READ_UNCOMMITTED sees the tombstone.
+        assertNull(cachingStore.readOnly(IsolationLevel.READ_UNCOMMITTED).fetchSession(keyA, 0, 0));
+    }
+
+    @Test
+    public void shouldReadUncommittedViewFindSessionsRangeMergesAcrossSegments() {
+        final Windowed<Bytes> a1 = new Windowed<>(keyA, new SessionWindow(0, 0));
+        final Windowed<Bytes> a2 = new Windowed<>(keyA, new SessionWindow(SEGMENT_INTERVAL, SEGMENT_INTERVAL));
+        cachingStore.put(a1, "1".getBytes());
+        cachingStore.commit(Map.of());
+        cachingStore.put(a2, "2".getBytes());
+
+        final ReadOnlySessionStore<Bytes, byte[]> view = cachingStore.readOnly(IsolationLevel.READ_UNCOMMITTED);
+        final List<KeyValue<Windowed<Bytes>, byte[]>> results =
+            toListAndCloseIterator(view.findSessions(keyA, 0, SEGMENT_INTERVAL));
+        assertEquals(2, results.size());
+        assertEquals(a1, results.get(0).key);
+        assertEquals(a2, results.get(1).key);
+    }
+
+    @Test
+    public void shouldReadUncommittedViewBackwardFindSessionsMergesAcrossSegments() {
+        final Windowed<Bytes> a1 = new Windowed<>(keyA, new SessionWindow(0, 0));
+        final Windowed<Bytes> a2 = new Windowed<>(keyA, new SessionWindow(SEGMENT_INTERVAL, SEGMENT_INTERVAL));
+        cachingStore.put(a1, "1".getBytes());
+        cachingStore.commit(Map.of());
+        cachingStore.put(a2, "2".getBytes());
+
+        final ReadOnlySessionStore<Bytes, byte[]> view = cachingStore.readOnly(IsolationLevel.READ_UNCOMMITTED);
+        final List<KeyValue<Windowed<Bytes>, byte[]>> results =
+            toListAndCloseIterator(view.backwardFindSessions(keyA, 0, SEGMENT_INTERVAL));
+        assertEquals(2, results.size());
+        assertEquals(a2, results.get(0).key);
+        assertEquals(a1, results.get(1).key);
+    }
+
     private List<KeyValue<Windowed<Bytes>, byte[]>> addSessionsUntilOverflow(final String... sessionIds) {
         final Random random = new Random();
         final List<KeyValue<Windowed<Bytes>, byte[]>> results = new ArrayList<>();
