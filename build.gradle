@@ -1939,6 +1939,11 @@ project(':clients') {
     archivesName = "kafka-clients"
   }
 
+  java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
+  }
+
   apply plugin: 'java-test-fixtures'
 
   configurations {
@@ -2831,6 +2836,11 @@ project(':streams') {
     archivesName = "kafka-streams"
   }
 
+  java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
+  }
+
   ext.buildStreamsVersionFileName = "kafka-streams-version.properties"
 
   configurations {
@@ -2991,6 +3001,11 @@ project(':streams:streams-scala') {
     archivesName = "kafka-streams-scala_${versions.baseScala}"
   }
 
+  java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
+  }
+
   dependencies {
     api project(':streams')
 
@@ -3096,6 +3111,11 @@ project(':streams:test-utils') {
     archivesName = "kafka-streams-test-utils"
   }
 
+  java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
+  }
+
   dependencies {
     api project(':streams')
     api project(':clients')
@@ -3129,6 +3149,11 @@ project(':streams:test-utils') {
 project(':streams:examples') {
   base {
     archivesName = "kafka-streams-examples"
+  }
+
+  java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
   }
 
   dependencies {

@@ -791,7 +791,7 @@ public class AsyncKafkaConsumerTest {
         return event.future();
     }
 
-    // ArgumentCaptor's type-matching does not work reliably with Java 8, so we cannot directly capture the AsyncCommitEvent
+    // ArgumentCaptor's type-matching does not work reliably with generic types, so we cannot directly capture the AsyncCommitEvent.
     // Instead, we capture the super-class CompletableApplicationEvent and fetch the last captured event.
     private <T> CompletableApplicationEvent<T> getLastEnqueuedEvent() {
         final ArgumentCaptor<CompletableApplicationEvent<T>> eventArgumentCaptor = ArgumentCaptor.forClass(CompletableApplicationEvent.class);
