@@ -544,7 +544,7 @@ public class ManifestWorkspace {
         return path;
     }
 
-    // Based on implementation from ServiceLoader.LazyClassPathLookupIterator from OpenJDK11
+    // Based on ServiceLoader.LazyClassPathLookupIterator (Java 17 ServiceLoader internals)
     private static Set<String> parse(URL u) {
         Set<String> names = new LinkedHashSet<>(); // preserve insertion order
         try {
@@ -564,7 +564,7 @@ public class ManifestWorkspace {
         return names;
     }
 
-    // Based on implementation from ServiceLoader.LazyClassPathLookupIterator from OpenJDK11
+    // Based on ServiceLoader.LazyClassPathLookupIterator (Java 17 ServiceLoader internals)
     private static int parseLine(URL u, BufferedReader r, int lc, Set<String> names) throws IOException {
         String ln = r.readLine();
         if (ln == null) {
