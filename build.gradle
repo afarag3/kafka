@@ -1088,6 +1088,21 @@ project(':server') {
 project(':core') {
   apply plugin: 'scala'
 
+  // Target Java 17 for the core broker module
+  java {
+    toolchain {
+      languageVersion = JavaLanguageVersion.of(17)
+    }
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+  }
+
+  // Explicitly set Java 17 release for the core module compiler,
+  // independent of the shared modulesNeedingJava11 logic.
+  tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+  }
+
   // scaladoc generation is configured at the sub-module level with an artifacts
   // block (cf. see streams-scala). If scaladoc generation is invoked explicitly
   // for the `core` module, this ensures the generated jar doesn't include scaladoc
@@ -1369,6 +1384,21 @@ project(':core') {
     useJUnitPlatform {
       includeEngines 'junit-jupiter'
     }
+    // With Java 17 as the minimum for core, --add-opens flags are always required
+    // and no longer guarded by a JavaVersion.VERSION_16 compatibility check.
+    jvmArgs(
+      "--add-opens=java.base/java.io=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.nio=ALL-UNNAMED",
+      "--add-opens=java.base/java.nio.file=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.base/java.util.concurrent=ALL-UNNAMED",
+      "--add-opens=java.base/java.util.regex=ALL-UNNAMED",
+      "--add-opens=java.base/java.util.stream=ALL-UNNAMED",
+      "--add-opens=java.base/java.text=ALL-UNNAMED",
+      "--add-opens=java.base/java.time=ALL-UNNAMED",
+      "--add-opens=java.security.jgss/sun.security.krb5=ALL-UNNAMED"
+    )
   }
 
   tasks.create(name: "copyDependantTestLibs", type: Copy) {
