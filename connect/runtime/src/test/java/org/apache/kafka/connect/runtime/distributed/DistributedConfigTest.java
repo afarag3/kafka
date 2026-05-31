@@ -126,9 +126,8 @@ public class DistributedConfigTest {
 
     @Test
     public void testSupportedMacAlgorithms() {
-        // These algorithms are required to be supported on JVMs ranging from at least Java 8 through Java 17; see
-        // https://docs.oracle.com/javase/8/docs/api/javax/crypto/Mac.html
-        // and https://docs.oracle.com/en/java/javase/17/docs/api/java.base/javax/crypto/Mac.html
+        // These algorithms are required to be supported on JVMs running Java 17+; see
+        // https://docs.oracle.com/en/java/javase/17/docs/api/java.base/javax/crypto/Mac.html
         testSupportedAlgorithms(
                 "Mac",
                 "HmacSHA1", "HmacSHA256"
@@ -137,9 +136,8 @@ public class DistributedConfigTest {
 
     @Test
     public void testSupportedKeyGeneratorAlgorithms() {
-        // These algorithms are required to be supported on JVMs ranging from at least Java 8 through Java 17; see
-        // https://docs.oracle.com/javase/8/docs/api/javax/crypto/KeyGenerator.html
-        // and https://docs.oracle.com/en/java/javase/17/docs/api/java.base/javax/crypto/KeyGenerator.html
+        // These algorithms are required to be supported on JVMs running Java 17+; see
+        // https://docs.oracle.com/en/java/javase/17/docs/api/java.base/javax/crypto/KeyGenerator.html
         testSupportedAlgorithms(
                 "KeyGenerator",
                 "AES", "DESede", "HmacSHA1", "HmacSHA256"
